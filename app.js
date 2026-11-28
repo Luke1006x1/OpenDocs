@@ -1,4 +1,11 @@
 
+import {
+    registerUser,
+    loginUser,
+    logoutUser,
+    getCurrentUser
+} from './auth.js';
+
 const STORAGE_KEY = "opendocs";
 const TRASH_KEY = "opendocs-trash";
 const SETTINGS_KEY = "opendocs-settings";
@@ -18,7 +25,6 @@ function saveData(key, data) {
 
 let documents = loadData(STORAGE_KEY);
 let trash = loadData(TRASH_KEY);
-
 const savedSettings = loadData(SETTINGS_KEY);
 
 let settings = {
@@ -67,6 +73,188 @@ function saveDocuments() {
     saveData(STORAGE_KEY, documents);
     saveData(TRASH_KEY, trash);
 }
+
+/* =====================================
+   WELCOME ANIMATION
+===================================== */
+
+function addWelcomeStyles() {
+    if (document.getElementById("welcome-animation-styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "welcome-animation-styles";
+
+    style.textContent = `
+        .welcome-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 10001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: var(--background, #101114);
+            color: var(--text, #f3f4f6);
+            opacity: 1;
+            transition: opacity 0.8s ease;
+        }
+
+        .welcome-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .welcome-screen h1 {
+            font-size: clamp(28px, 5vw, 42px);
+            font-weight: 800;
+            text-align: center;
+            letter-spacing: -1px;
+            animation: welcomeTextIn 0.7s ease both;
+        }
+
+        .welcome-screen p {
+            color: var(--muted, #9699a3);
+            margin-top: 13px;
+            font-size: 14px;
+            animation: welcomeTextIn 0.7s ease 0.15s both;
+        }
+
+        .welcome-screen .welcome-username {
+            color: var(--accent, #7c83ff);
+        }
+
+        .workspace-welcome-enter {
+            animation: workspaceFadeIn 0.9s ease both;
+        }
+
+        @keyframes welcomeTextIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes workspaceFadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .welcome-screen,
+            .welcome-screen h1,
+            .welcome-screen p,
+            .workspace-welcome-enter {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+function showWorkspace(loggedIn) {
+    const authScreen = $("auth-screen");
+    const topbar = document.querySelector(".topbar");
+    const appLayout = document.querySelector(".app-layout");
+
+    if (authScreen) {
+        authScreen.style.display = loggedIn ? "none" : "flex";
+    }
+
+    if (topbar) {
+        topbar.style.display = loggedIn ? "" : "none";
+    }
+
+    if (appLayout) {
+        appLayout.style.display = loggedIn ? "" : "none";
+    }
+}
+
+function showWelcome(user) {
+    addWelcomeStyles();
+
+    const username =
+        user?.user_metadata?.username ||
+        user?.user_metadata?.display_name ||
+        user?.email?.split("@")[0] ||
+        "there";
+
+    showWorkspace(true);
+
+    const topbar = document.querySelector(".topbar");
+    const appLayout = document.querySelector(".app-layout");
+
+    const welcome = document.createElement("div");
+    welcome.className = "welcome-screen";
+
+    const heading = document.createElement("h1");
+    heading.append("Welcome, ");
+
+    const usernameSpan = document.createElement("span");
+    usernameSpan.className = "welcome-username";
+    usernameSpan.textContent = username;
+
+    heading.appendChild(usernameSpan);
+
+    const subtitle = document.createElement("p");
+    subtitle.textContent = "Getting your workspace ready...";
+
+    welcome.append(heading, subtitle);
+    document.body.appendChild(welcome);
+
+    if (topbar) {
+        topbar.style.opacity = "0";
+    }
+
+    if (appLayout) {
+        appLayout.style.opacity = "0";
+    }
+
+    // Start fading in the workspace.
+    setTimeout(() => {
+        if (topbar) {
+            topbar.style.transition = "opacity 0.9s ease";
+            topbar.style.opacity = "1";
+        }
+
+        if (appLayout) {
+            appLayout.classList.add("workspace-welcome-enter");
+            appLayout.style.opacity = "1";
+        }
+    }, 1100);
+
+    // Fade out and remove the welcome screen.
+    setTimeout(() => {
+        welcome.classList.add("fade-out");
+    }, 1500);
+
+    setTimeout(() => {
+        welcome.remove();
+
+        if (appLayout) {
+            appLayout.classList.remove("workspace-welcome-enter");
+            appLayout.style.opacity = "";
+        }
+
+        if (topbar) {
+            topbar.style.opacity = "";
+            topbar.style.transition = "";
+        }
+    }, 2350);
+}
+
+/* =====================================
+   DOCUMENT CREATION
+===================================== */
 
 function createDocument(template = "blank") {
     let title = "Untitled document";
@@ -709,10 +897,24 @@ function applyFontSize(size) {
 }
 
 /* =====================================
+   AUTHENTICATION
+===================================== */
+
+function showAuthTab(tab) {
+    $("login-form").style.display = tab === "login" ? "block" : "none";
+    $("register-form").style.display = tab === "register" ? "block" : "none";
+
+    $("login-tab").classList.toggle("active", tab === "login");
+    $("register-tab").classList.toggle("active", tab === "register");
+
+    $("auth-message").textContent = "";
+}
+
+/* =====================================
    INITIALISE APPLICATION
 ===================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
 
     // Initial theme and settings
     setTheme(settings.theme);
@@ -817,7 +1019,93 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Load app
+    // Authentication elements
+    const authScreen = $("auth-screen");
+    const loginForm = $("login-form");
+    const registerForm = $("register-form");
+    const authMessage = $("auth-message");
+
+    $("login-tab").addEventListener("click", () => showAuthTab("login"));
+    $("register-tab").addEventListener("click", () => showAuthTab("register"));
+
+    // Registration
+    registerForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        authMessage.textContent = "Creating your account...";
+
+        try {
+            const username = $("register-username").value.trim();
+            const email = $("register-email").value.trim();
+            const password = $("register-password").value;
+
+            const result = await registerUser(email, password, username);
+
+            if (!result.session) {
+                authMessage.textContent =
+                    "Account created! Check your email to confirm your account.";
+                return;
+            }
+
+            showWelcome(result.user);
+
+        } catch (error) {
+            authMessage.textContent = error.message;
+        }
+    });
+
+    // Login
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        authMessage.textContent = "Signing in...";
+
+        try {
+            const result = await loginUser(
+                $("login-email").value.trim(),
+                $("login-password").value
+            );
+
+            authMessage.textContent = "";
+
+            showWelcome(result.user);
+
+        } catch (error) {
+            authMessage.textContent = error.message;
+        }
+    });
+
+    // Logout
+    $("logoutButton").addEventListener("click", async () => {
+        try {
+            await logoutUser();
+
+            closeSettings();
+
+            const welcome = document.querySelector(".welcome-screen");
+            if (welcome) welcome.remove();
+
+            showWorkspace(false);
+            showAuthTab("login");
+
+            loginForm.reset();
+            registerForm.reset();
+
+        } catch (error) {
+            alert("Logout failed: " + error.message);
+        }
+    });
+
+    // Check existing login session
+    try {
+        const user = await getCurrentUser();
+
+        showWorkspace(!!user);
+
+    } catch (error) {
+        console.error("Authentication check failed:", error);
+        showWorkspace(false);
+    }
+
+    // Load dashboard
     applyTranslations();
     changePage("home");
 });

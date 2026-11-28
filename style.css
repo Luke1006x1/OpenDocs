@@ -112,7 +112,8 @@ button {
     font-size: 17px;
 }
 
-.icon-button:hover, .toolbar-button:hover {
+.icon-button:hover,
+.toolbar-button:hover {
     background: var(--surface-hover);
 }
 
@@ -170,7 +171,8 @@ button {
     font-size: 14px;
 }
 
-.nav-link:hover, .nav-link.active {
+.nav-link:hover,
+.nav-link.active {
     color: var(--text);
     background: var(--surface-hover);
 }
@@ -258,7 +260,8 @@ h2 {
     transition: .2s;
 }
 
-.template-card:hover, .document-card:hover {
+.template-card:hover,
+.document-card:hover {
     border-color: var(--accent);
     transform: translateY(-3px);
 }
@@ -278,7 +281,8 @@ h2 {
     color: var(--accent);
 }
 
-.template-card strong, .template-card span {
+.template-card strong,
+.template-card span {
     display: block;
     padding: 0 4px;
 }
@@ -635,7 +639,8 @@ select {
     font-size: 20px;
 }
 
-.settings-heading p, .settings-section p {
+.settings-heading p,
+.settings-section p {
     color: var(--muted);
     font-size: 12px;
     margin-top: 7px;
@@ -747,7 +752,8 @@ select {
         padding: 12px 5px;
     }
 
-    .nav-link span, .sidebar-bottom {
+    .nav-link span,
+    .sidebar-bottom {
         display: none;
     }
 
@@ -781,4 +787,120 @@ select {
         width: 100%;
         margin-left: 0;
     }
+}
+
+/* OpenDocs Authentication */
+
+.auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: #101114;
+    color: #ffffff;
+    font-family: Inter, sans-serif;
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 420px;
+    padding: 36px;
+    background: #18191f;
+    border: 1px solid #292a33;
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+
+.auth-brand {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.auth-brand h1 {
+    margin-bottom: 8px;
+    font-size: 32px;
+    font-weight: 800;
+}
+
+.auth-brand p,
+.auth-container form p {
+    color: #9999a8;
+    font-size: 14px;
+}
+
+.auth-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: 28px;
+    background: #22232b;
+    border-radius: 10px;
+}
+
+.auth-tabs button {
+    flex: 1;
+    padding: 11px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #aaaab7;
+    cursor: pointer;
+}
+
+.auth-tabs button.active {
+    background: #7653d6;
+    color: white;
+}
+
+.auth-container form h2 {
+    margin-bottom: 6px;
+    font-size: 23px;
+}
+
+.auth-container form label {
+    display: block;
+    margin: 18px 0 8px;
+    color: #dedee7;
+    font-size: 13px;
+}
+
+.auth-container form input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #393a45;
+    border-radius: 8px;
+    outline: none;
+    background: #22232b;
+    color: white;
+}
+
+.auth-container form input:focus {
+    border-color: #7653d6;
+}
+
+.auth-container form button[type="submit"] {
+    width: 100%;
+    margin-top: 24px;
+    padding: 13px;
+    border: 0;
+    border-radius: 8px;
+    background: #7653d6;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.auth-container form button[type="submit"]:hover {
+    background: #6542c5;
+}
+
+#auth-message {
+    margin-top: 16px;
+    color: #c5b5ff;
+    font-size: 13px;
+    text-align: center;
 }

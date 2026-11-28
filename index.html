@@ -9,6 +9,53 @@
 </head>
 <body>
 
+<!-- Authentication -->
+<div id="auth-screen" class="auth-screen" style="display: none;">
+    <div class="auth-container">
+        <div class="auth-brand">
+            <h1>OpenDocs</h1>
+            <p>Your workspace. Anywhere.</p>
+        </div>
+
+        <div class="auth-tabs">
+            <button id="login-tab" class="active">Login</button>
+            <button id="register-tab">Create Account</button>
+        </div>
+
+        <form id="login-form">
+            <h2>Welcome back</h2>
+            <p>Sign in to access your documents.</p>
+
+            <label>Email address</label>
+            <input id="login-email" type="email" required placeholder="you@example.com">
+
+            <label>Password</label>
+            <input id="login-password" type="password" required placeholder="Enter your password">
+
+            <button type="submit">Sign In</button>
+        </form>
+
+        <form id="register-form" style="display: none;">
+            <h2>Create your account</h2>
+            <p>Get started with OpenDocs.</p>
+
+            <label>Username</label>
+            <input id="register-username" type="text" required placeholder="Choose a username">
+
+            <label>Email address</label>
+            <input id="register-email" type="email" required placeholder="you@example.com">
+
+            <label>Password</label>
+            <input id="register-password" type="password" minlength="8" required placeholder="At least 8 characters">
+
+            <button type="submit">Create Account</button>
+        </form>
+
+        <p id="auth-message"></p>
+    </div>
+</div>
+
+<!-- Main navigation -->
 <header class="topbar">
     <div class="brand">
         <img src="OpenDocs.png" alt="OpenDocs" class="brand-logo">
@@ -56,6 +103,7 @@
 
         <section id="templatesSection" class="templates-section">
             <h2>Start a new document</h2>
+
             <div class="template-grid">
                 <button class="template-card" data-template="blank">
                     <div class="template-preview blank-preview">＋</div>
@@ -108,6 +156,7 @@
     <header class="editor-header">
         <div class="editor-top">
             <button id="backButton" class="icon-button">←</button>
+
             <div class="editor-brand">
                 <img src="OpenDocs.png" alt="OpenDocs">
                 <div>
@@ -115,6 +164,7 @@
                     <span id="saveStatus">Saved</span>
                 </div>
             </div>
+
             <div class="editor-actions">
                 <button id="editorStarButton" class="icon-button" title="Star document">☆</button>
             </div>
@@ -185,6 +235,7 @@
 <!-- Settings -->
 <div id="settingsOverlay" class="settings-overlay hidden">
     <div class="settings-panel">
+
         <div class="settings-heading">
             <div>
                 <h2>Settings</h2>
@@ -212,18 +263,31 @@
             </select>
         </div>
 
+        <!-- Account settings -->
+        <div class="settings-section">
+            <h3>Account</h3>
+            <p>Manage your OpenDocs account.</p>
+
+            <button id="logoutButton" class="secondary-button">
+                Log Out
+            </button>
+        </div>
+
+        <!-- Backup and restore -->
         <div class="settings-section">
             <h3>Backup and restore</h3>
             <p>Download a backup of your documents or restore one.</p>
+
             <div class="backup-buttons">
                 <button id="exportButton" class="secondary-button">↓ Export backup</button>
                 <button id="importButton" class="secondary-button">↑ Import backup</button>
                 <input type="file" id="backupFile" accept=".json,application/json" hidden>
             </div>
         </div>
+
     </div>
 </div>
 
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
