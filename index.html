@@ -4,217 +4,226 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#ffffff">
     <title>OpenDocs</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <header class="topbar">
-        <a href="#" class="brand">
-            <img src="opendocs_logo_transparent.png" alt="OpenDocs" class="logo">
-            <span>OpenDocs</span>
-        </a>
-
-        <div class="search-box">
-            <span>⌕</span>
-            <input type="search" id="searchInput" placeholder="Search documents">
-            <kbd>Ctrl K</kbd>
-        </div>
-
-        <div class="top-actions">
-            <button class="icon-button" id="settingsButton" title="Settings">⚙</button>
-            <div class="avatar">U</div>
-        </div>
-    </header>
-
-    <div class="app-layout">
-
-        <aside class="sidebar">
-            <button class="new-document" id="newDocumentButton">
-                <span>＋</span> New document
-            </button>
-
-            <nav class="navigation">
-                <button class="nav-link active" data-page="home">⌂ <span>Home</span></button>
-                <button class="nav-link" data-page="documents">▤ <span>My documents</span></button>
-                <button class="nav-link" data-page="starred">☆ <span>Starred</span></button>
-                <button class="nav-link" data-page="trash">▱ <span>Trash</span></button>
-            </nav>
-
-            <div class="sidebar-bottom">
-                <div class="storage-card">
-                    <div class="storage-icon">▤</div>
-                    <strong>Your workspace</strong>
-                    <p>Your documents are saved in this browser.</p>
-                </div>
-                <div class="sidebar-footer">OpenDocs © 2026</div>
-            </div>
-        </aside>
-
-        <main class="main-content">
-            <section class="welcome-section">
-                <div>
-                    <p class="eyebrow">YOUR WORKSPACE</p>
-                    <h1 id="pageTitle">Good to see you.</h1>
-                    <p class="subtitle" id="pageSubtitle">Create, organise and manage your documents.</p>
-                </div>
-                <button class="primary-button" id="mainNewButton">＋ Create document</button>
-            </section>
-
-            <section class="templates-section" id="templatesSection">
-                <div class="section-heading">
-                    <div>
-                        <h2>Start with a template</h2>
-                        <p>Get started with a ready-made document.</p>
-                    </div>
-                </div>
-
-                <div class="template-grid">
-                    <button class="template-card blank-template" data-template="blank">
-                        <div class="template-preview blank-preview">
-                            <div class="preview-line short"></div>
-                            <div class="preview-line"></div>
-                            <div class="preview-line"></div>
-                            <div class="preview-line medium"></div>
-                        </div>
-                        <strong>Blank document</strong>
-                        <span>Start from scratch</span>
-                    </button>
-
-                    <button class="template-card" data-template="meeting">
-                        <div class="template-preview">
-                            <div class="preview-title">Meeting notes</div>
-                            <div class="preview-line"></div>
-                            <div class="preview-line"></div>
-                            <div class="preview-line medium"></div>
-                            <div class="preview-line"></div>
-                        </div>
-                        <strong>Meeting notes</strong>
-                        <span>Keep track of discussions</span>
-                    </button>
-
-                    <button class="template-card" data-template="project">
-                        <div class="template-preview">
-                            <div class="preview-title">Project plan</div>
-                            <div class="preview-line"></div>
-                            <div class="preview-line medium"></div>
-                            <div class="preview-line"></div>
-                            <div class="preview-line"></div>
-                        </div>
-                        <strong>Project plan</strong>
-                        <span>Organise your next project</span>
-                    </button>
-                </div>
-            </section>
-
-            <section class="documents-section">
-                <div class="section-heading documents-heading">
-                    <div>
-                        <h2 id="documentsHeading">Recent documents</h2>
-                        <p id="documentsDescription">Pick up where you left off.</p>
-                    </div>
-
-                    <select id="sortSelect" class="sort-select">
-                        <option value="modified">Last modified</option>
-                        <option value="name">Name</option>
-                        <option value="created">Date created</option>
-                    </select>
-                </div>
-
-                <div class="document-grid" id="documentGrid"></div>
-
-                <div class="empty-state" id="emptyState" hidden>
-                    <div class="empty-icon">▤</div>
-                    <h3>No documents yet</h3>
-                    <p>Create a document to get started.</p>
-                    <button class="primary-button" id="emptyNewButton">Create document</button>
-                </div>
-            </section>
-        </main>
+<header class="topbar">
+    <div class="brand">
+        <img src="OpenDocs.png" alt="OpenDocs" class="brand-logo">
+        <span>OpenDocs</span>
     </div>
 
-    <!-- Editor -->
-    <div class="editor-screen" id="editorScreen" hidden>
-        <header class="editor-topbar">
-            <button class="back-button" id="backButton">← Back</button>
-            <div class="editor-document-info">
-                <input id="documentTitle" value="Untitled document" aria-label="Document title">
-                <span id="saveStatus">Saved</span>
-            </div>
-            <button class="icon-button" id="editorStarButton" title="Star document">☆</button>
-        </header>
-
-        <div class="editor-toolbar">
-            <button data-command="bold"><b>B</b></button>
-            <button data-command="italic"><i>I</i></button>
-            <button data-command="underline"><u>U</u></button>
-            <span class="toolbar-divider"></span>
-            <button data-command="insertUnorderedList">☷</button>
-            <button data-command="formatBlock" data-value="h1">H1</button>
-            <button data-command="formatBlock" data-value="h2">H2</button>
-            <span class="toolbar-divider"></span>
-            <button data-command="justifyLeft">≡</button>
-            <button data-command="justifyCenter">☰</button>
-            <button data-command="justifyRight">≡</button>
-        </div>
-
-        <div class="editor-workspace">
-            <article class="paper">
-                <div id="editorContent" class="editable-content" contenteditable="true" spellcheck="true">
-                    <p>Start writing your document...</p>
-                </div>
-            </article>
-        </div>
+    <div class="search-box">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="Search documents...">
     </div>
 
-    <!-- Settings -->
-    <div class="modal-overlay" id="settingsOverlay" hidden>
-        <div class="settings-panel">
-            <div class="settings-header">
+    <button id="settingsButton" class="icon-button" title="Settings">⚙</button>
+</header>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <button id="newDocumentButton" class="primary-button">＋ New document</button>
+
+        <nav class="navigation">
+            <button class="nav-link active" data-page="home">⌂ <span>Home</span></button>
+            <button class="nav-link" data-page="documents">▤ <span>My documents</span></button>
+            <button class="nav-link" data-page="starred">☆ <span>Starred</span></button>
+            <button class="nav-link" data-page="trash">▥ <span>Trash</span></button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="storage-card">
+                <div class="storage-icon">▤</div>
                 <div>
-                    <p class="eyebrow">PREFERENCES</p>
-                    <h2>Settings</h2>
-                </div>
-                <button class="icon-button" id="closeSettings">✕</button>
-            </div>
-
-            <div class="settings-section">
-                <h3>Appearance</h3>
-                <p>Choose how OpenDocs looks.</p>
-                <div class="theme-options">
-                    <button class="theme-option active" data-theme="light">☀ Light</button>
-                    <button class="theme-option" data-theme="dark">☾ Dark</button>
+                    <strong>OpenDocs storage</strong>
+                    <p>Your documents are saved locally.</p>
                 </div>
             </div>
+        </div>
+    </aside>
 
-            <div class="settings-section">
-                <h3>Language</h3>
-                <p>Choose your preferred language.</p>
-                <select id="languageSelect" class="settings-select">
-                    <option value="en">English</option>
-                    <option value="es">Spanish</option>
-                    <option value="fr">French</option>
-                    <option value="de">German</option>
-                    <option value="pt">Portuguese</option>
+    <main class="main-content" id="dashboard">
+        <div class="welcome-row">
+            <div>
+                <h1 id="pageTitle">Welcome to OpenDocs</h1>
+                <p id="pageSubtitle">Create, organise and manage your documents.</p>
+            </div>
+            <button id="mainNewButton" class="primary-button">＋ Create document</button>
+        </div>
+
+        <section id="templatesSection" class="templates-section">
+            <h2>Start a new document</h2>
+            <div class="template-grid">
+                <button class="template-card" data-template="blank">
+                    <div class="template-preview blank-preview">＋</div>
+                    <strong>Blank document</strong>
+                    <span>Start from scratch</span>
+                </button>
+
+                <button class="template-card" data-template="meeting">
+                    <div class="template-preview">☷</div>
+                    <strong>Meeting notes</strong>
+                    <span>Organise your meetings</span>
+                </button>
+
+                <button class="template-card" data-template="project">
+                    <div class="template-preview">▤</div>
+                    <strong>Project plan</strong>
+                    <span>Plan your next project</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="documents-section">
+            <div class="section-heading">
+                <div>
+                    <h2 id="documentsHeading">Recent documents</h2>
+                    <p id="documentsDescription">Your latest work will appear here.</p>
+                </div>
+
+                <select id="sortSelect">
+                    <option value="modified">Last modified</option>
+                    <option value="created">Date created</option>
+                    <option value="title">Name</option>
                 </select>
             </div>
 
-            <div class="settings-section">
-                <h3>Document backups</h3>
-                <p>Keep a copy of your documents safe.</p>
-                <button class="backup-button" id="exportButton">↓ Export documents</button>
-                <button class="backup-button" id="importButton">↑ Import backup</button>
+            <div id="documentGrid" class="document-grid"></div>
+
+            <div id="emptyState" class="empty-state">
+                <div class="empty-icon">▤</div>
+                <h3>No documents yet</h3>
+                <p>Create your first document to get started.</p>
+                <button id="emptyNewButton" class="primary-button">Create document</button>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Document editor -->
+<div id="editorScreen" class="editor-screen hidden">
+    <header class="editor-header">
+        <div class="editor-top">
+            <button id="backButton" class="icon-button">←</button>
+            <div class="editor-brand">
+                <img src="OpenDocs.png" alt="OpenDocs">
+                <div>
+                    <input id="documentTitle" type="text" value="Untitled document">
+                    <span id="saveStatus">Saved</span>
+                </div>
+            </div>
+            <div class="editor-actions">
+                <button id="editorStarButton" class="icon-button" title="Star document">☆</button>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <select id="fontFamily" title="Font family">
+                <option value="Arial">Arial</option>
+                <option value="Roboto">Roboto</option>
+                <option value="Open Sans">Open Sans</option>
+                <option value="Lato">Lato</option>
+                <option value="Montserrat">Montserrat</option>
+                <option value="Poppins">Poppins</option>
+                <option value="Inter">Inter</option>
+                <option value="Nunito">Nunito</option>
+                <option value="Raleway">Raleway</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Trebuchet MS">Trebuchet MS</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+                <option value="Impact">Impact</option>
+                <option value="Playfair Display">Playfair Display</option>
+                <option value="Merriweather">Merriweather</option>
+            </select>
+
+            <select id="fontSize" title="Font size">
+                <option value="1">8</option>
+                <option value="2">10</option>
+                <option value="3" selected>12</option>
+                <option value="4">14</option>
+                <option value="5">18</option>
+                <option value="6">24</option>
+                <option value="7">36</option>
+            </select>
+
+            <span class="toolbar-divider"></span>
+
+            <button class="toolbar-button" data-command="bold"><b>B</b></button>
+            <button class="toolbar-button" data-command="italic"><i>I</i></button>
+            <button class="toolbar-button" data-command="underline"><u>U</u></button>
+            <button class="toolbar-button" data-command="strikeThrough"><s>S</s></button>
+
+            <span class="toolbar-divider"></span>
+
+            <button class="toolbar-button" data-command="justifyLeft">≡</button>
+            <button class="toolbar-button" data-command="justifyCenter">☰</button>
+            <button class="toolbar-button" data-command="justifyRight">≣</button>
+
+            <span class="toolbar-divider"></span>
+
+            <button class="toolbar-button" data-command="insertUnorderedList">• List</button>
+            <button class="toolbar-button" data-command="insertOrderedList">1. List</button>
+
+            <span class="toolbar-divider"></span>
+
+            <button class="toolbar-button" data-command="undo">↶</button>
+            <button class="toolbar-button" data-command="redo">↷</button>
+        </div>
+    </header>
+
+    <div class="document-workspace">
+        <div id="editorContent" class="document-page" contenteditable="true" spellcheck="true"></div>
+    </div>
+</div>
+
+<!-- Settings -->
+<div id="settingsOverlay" class="settings-overlay hidden">
+    <div class="settings-panel">
+        <div class="settings-heading">
+            <div>
+                <h2>Settings</h2>
+                <p>Customise your OpenDocs experience.</p>
+            </div>
+            <button id="closeSettings" class="icon-button">✕</button>
+        </div>
+
+        <div class="settings-section">
+            <h3>Appearance</h3>
+            <div class="theme-options">
+                <button class="theme-option" data-theme="light">☀ Light mode</button>
+                <button class="theme-option active" data-theme="dark">☾ Dark mode</button>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <h3>Language</h3>
+            <select id="languageSelect">
+                <option value="en">English</option>
+                <option value="es">Spanish</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="pt">Portuguese</option>
+            </select>
+        </div>
+
+        <div class="settings-section">
+            <h3>Backup and restore</h3>
+            <p>Download a backup of your documents or restore one.</p>
+            <div class="backup-buttons">
+                <button id="exportButton" class="secondary-button">↓ Export backup</button>
+                <button id="importButton" class="secondary-button">↑ Import backup</button>
                 <input type="file" id="backupFile" accept=".json,application/json" hidden>
             </div>
-
-            <div class="settings-footer">OpenDocs · Version 1.0</div>
         </div>
     </div>
+</div>
 
-    <script src="app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

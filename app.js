@@ -1,51 +1,43 @@
 
-/* =====================================
-   OPENDOCS - APP.JS
-   ===================================== */
-
 const STORAGE_KEY = "opendocs";
 const TRASH_KEY = "opendocs-trash";
 const SETTINGS_KEY = "opendocs-settings";
 
-let docs = loadData(STORAGE_KEY);
-let trash = loadData(TRASH_KEY);
-let settings = {
-    theme: "light",
-    language: "en",
-    ...loadData(SETTINGS_KEY)
-};
-
-let currentDocumentId = null;
-let currentPage = "home";
-let searchTerm = "";
-
-/* =====================================
-   HELPERS
-   ===================================== */
-
 function loadData(key) {
     try {
-        const data = JSON.parse(localStorage.getItem(key));
-        return data ?? [];
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : [];
     } catch {
         return [];
     }
 }
 
-function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
-    localStorage.setItem(TRASH_KEY, JSON.stringify(trash));
+function saveData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
 }
 
-function saveSettings() {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-}
+let documents = loadData(STORAGE_KEY);
+let trash = loadData(TRASH_KEY);
+
+const savedSettings = loadData(SETTINGS_KEY);
+
+let settings = {
+    theme: "dark",
+    language: "en",
+    ...(savedSettings && !Array.isArray(savedSettings) ? savedSettings : {})
+};
+
+let currentDocumentId = null;
+let saveTimer = null;
+let selectedTrashIds = new Set();
+
+const $ = id => document.getElementById(id);
 
 function makeId() {
-    return Date.now() + Math.floor(Math.random() * 10000);
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-function escapeHTML(value = "") {
+function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
@@ -55,8 +47,8 @@ function escapeHTML(value = "") {
     })[char]);
 }
 
-function formatDate(timestamp) {
-    return new Date(timestamp).toLocaleDateString(undefined, {
+function formatDate(date) {
+    return new Date(date).toLocaleDateString(undefined, {
         day: "numeric",
         month: "short",
         year: "numeric"
@@ -64,348 +56,238 @@ function formatDate(timestamp) {
 }
 
 function setSaveStatus(message) {
-    const status = document.getElementById("saveStatus");
-    if (status) status.textContent = message;
+    $("saveStatus").textContent = message;
 }
 
-/* =====================================
-   TRANSLATIONS
-   ===================================== */
-
-const translations = {
-    en: {
-        home: "Home",
-        documents: "My documents",
-        starred: "Starred",
-        trash: "Trash",
-        welcome: "Good to see you.",
-        subtitle: "Create, organise and manage your documents.",
-        create: "Create document",
-        templates: "Start with a template",
-        templateDescription: "Get started with a ready-made document.",
-        recent: "Recent documents",
-        recentDescription: "Pick up where you left off.",
-        blank: "Blank document",
-        blankDescription: "Start from scratch",
-        meeting: "Meeting notes",
-        meetingDescription: "Keep track of discussions",
-        project: "Project plan",
-        projectDescription: "Organise your next project",
-        noDocuments: "No documents yet",
-        emptyDescription: "Create a document to get started.",
-        settings: "Settings",
-        appearance: "Appearance",
-        appearanceDescription: "Choose how OpenDocs looks.",
-        language: "Language",
-        languageDescription: "Choose your preferred language.",
-        backups: "Document backups",
-        backupDescription: "Keep a copy of your documents safe.",
-        export: "Export documents",
-        import: "Import backup",
-        saved: "Saved",
-        saving: "Saving...",
-        back: "Back",
-        workspace: "Your workspace",
-        workspaceDescription: "Your documents are saved in this browser.",
-        search: "Search documents"
-    },
-    es: {
-        home: "Inicio",
-        documents: "Mis documentos",
-        starred: "Destacados",
-        trash: "Papelera",
-        welcome: "Qué bueno verte.",
-        subtitle: "Crea, organiza y administra tus documentos.",
-        create: "Crear documento",
-        templates: "Comienza con una plantilla",
-        templateDescription: "Empieza con un documento preparado.",
-        recent: "Documentos recientes",
-        recentDescription: "Continúa donde lo dejaste.",
-        blank: "Documento en blanco",
-        blankDescription: "Empieza desde cero",
-        meeting: "Notas de reunión",
-        meetingDescription: "Organiza tus conversaciones",
-        project: "Plan del proyecto",
-        projectDescription: "Organiza tu próximo proyecto",
-        noDocuments: "Todavía no hay documentos",
-        emptyDescription: "Crea un documento para comenzar.",
-        settings: "Configuración",
-        appearance: "Apariencia",
-        appearanceDescription: "Elige el aspecto de OpenDocs.",
-        language: "Idioma",
-        languageDescription: "Elige tu idioma preferido.",
-        backups: "Copias de seguridad",
-        backupDescription: "Guarda una copia de tus documentos.",
-        export: "Exportar documentos",
-        import: "Importar copia",
-        saved: "Guardado",
-        saving: "Guardando...",
-        back: "Volver",
-        workspace: "Tu espacio de trabajo",
-        workspaceDescription: "Tus documentos se guardan en este navegador.",
-        search: "Buscar documentos"
-    },
-    fr: {
-        home: "Accueil",
-        documents: "Mes documents",
-        starred: "Favoris",
-        trash: "Corbeille",
-        welcome: "Ravi de vous revoir.",
-        subtitle: "Créez, organisez et gérez vos documents.",
-        create: "Créer un document",
-        templates: "Commencer avec un modèle",
-        templateDescription: "Commencez avec un document prêt à l'emploi.",
-        recent: "Documents récents",
-        recentDescription: "Reprenez là où vous vous êtes arrêté.",
-        blank: "Document vierge",
-        blankDescription: "Commencer de zéro",
-        meeting: "Notes de réunion",
-        meetingDescription: "Gardez une trace des discussions",
-        project: "Plan de projet",
-        projectDescription: "Organisez votre prochain projet",
-        noDocuments: "Aucun document",
-        emptyDescription: "Créez un document pour commencer.",
-        settings: "Paramètres",
-        appearance: "Apparence",
-        appearanceDescription: "Choisissez l'apparence d'OpenDocs.",
-        language: "Langue",
-        languageDescription: "Choisissez votre langue préférée.",
-        backups: "Sauvegardes",
-        backupDescription: "Conservez une copie de vos documents.",
-        export: "Exporter les documents",
-        import: "Importer une sauvegarde",
-        saved: "Enregistré",
-        saving: "Enregistrement...",
-        back: "Retour",
-        workspace: "Votre espace de travail",
-        workspaceDescription: "Vos documents sont enregistrés dans ce navigateur.",
-        search: "Rechercher des documents"
-    },
-    de: {
-        home: "Startseite",
-        documents: "Meine Dokumente",
-        starred: "Favoriten",
-        trash: "Papierkorb",
-        welcome: "Schön, dich zu sehen.",
-        subtitle: "Erstelle, organisiere und verwalte deine Dokumente.",
-        create: "Dokument erstellen",
-        templates: "Mit einer Vorlage beginnen",
-        templateDescription: "Beginne mit einem fertigen Dokument.",
-        recent: "Zuletzt verwendete Dokumente",
-        recentDescription: "Mach dort weiter, wo du aufgehört hast.",
-        blank: "Leeres Dokument",
-        blankDescription: "Von vorne beginnen",
-        meeting: "Besprechungsnotizen",
-        meetingDescription: "Halte Gespräche fest",
-        project: "Projektplan",
-        projectDescription: "Organisiere dein nächstes Projekt",
-        noDocuments: "Noch keine Dokumente",
-        emptyDescription: "Erstelle ein Dokument, um loszulegen.",
-        settings: "Einstellungen",
-        appearance: "Darstellung",
-        appearanceDescription: "Wähle das Aussehen von OpenDocs.",
-        language: "Sprache",
-        languageDescription: "Wähle deine bevorzugte Sprache.",
-        backups: "Dokumentsicherungen",
-        backupDescription: "Bewahre eine Kopie deiner Dokumente auf.",
-        export: "Dokumente exportieren",
-        import: "Sicherung importieren",
-        saved: "Gespeichert",
-        saving: "Speichern...",
-        back: "Zurück",
-        workspace: "Dein Arbeitsbereich",
-        workspaceDescription: "Deine Dokumente werden in diesem Browser gespeichert.",
-        search: "Dokumente suchen"
-    },
-    pt: {
-        home: "Início",
-        documents: "Meus documentos",
-        starred: "Favoritos",
-        trash: "Lixeira",
-        welcome: "Que bom ver você.",
-        subtitle: "Crie, organize e gerencie seus documentos.",
-        create: "Criar documento",
-        templates: "Comece com um modelo",
-        templateDescription: "Comece com um documento pronto.",
-        recent: "Documentos recentes",
-        recentDescription: "Continue de onde parou.",
-        blank: "Documento em branco",
-        blankDescription: "Comece do zero",
-        meeting: "Notas de reunião",
-        meetingDescription: "Organize suas discussões",
-        project: "Plano de projeto",
-        projectDescription: "Organize seu próximo projeto",
-        noDocuments: "Nenhum documento ainda",
-        emptyDescription: "Crie um documento para começar.",
-        settings: "Configurações",
-        appearance: "Aparência",
-        appearanceDescription: "Escolha a aparência do OpenDocs.",
-        language: "Idioma",
-        languageDescription: "Escolha seu idioma preferido.",
-        backups: "Backup de documentos",
-        backupDescription: "Mantenha uma cópia dos seus documentos.",
-        export: "Exportar documentos",
-        import: "Importar backup",
-        saved: "Salvo",
-        saving: "Salvando...",
-        back: "Voltar",
-        workspace: "Seu espaço de trabalho",
-        workspaceDescription: "Seus documentos são salvos neste navegador.",
-        search: "Pesquisar documentos"
-    }
-};
-
-function t(key) {
-    return translations[settings.language]?.[key] ||
-        translations.en[key] || key;
+function saveSettings() {
+    saveData(SETTINGS_KEY, settings);
 }
 
-/* =====================================
-   DOCUMENT CREATION
-   ===================================== */
+function saveDocuments() {
+    saveData(STORAGE_KEY, documents);
+    saveData(TRASH_KEY, trash);
+}
 
 function createDocument(template = "blank") {
-    const templates = {
-        blank: {
-            title: "Untitled document",
-            content: "<p>Start writing your document...</p>"
-        },
-        meeting: {
-            title: "Meeting notes",
-            content: `
-                <h1>Meeting notes</h1>
-                <p><strong>Date:</strong> </p>
-                <p><strong>Attendees:</strong> </p>
-                <h2>Agenda</h2>
-                <ul><li></li></ul>
-                <h2>Discussion</h2>
-                <p></p>
-                <h2>Action items</h2>
-                <ul><li></li></ul>
-            `
-        },
-        project: {
-            title: "Project plan",
-            content: `
-                <h1>Project plan</h1>
-                <h2>Overview</h2>
-                <p>Describe your project...</p>
-                <h2>Goals</h2>
-                <ul><li></li></ul>
-                <h2>Timeline</h2>
-                <p></p>
-                <h2>Tasks</h2>
-                <ul><li></li></ul>
-            `
-        }
-    };
+    let title = "Untitled document";
+    let content = "";
 
-    const selected = templates[template] || templates.blank;
+    if (template === "meeting") {
+        title = "Meeting notes";
+        content = `
+            <h1>Meeting notes</h1>
+            <p><strong>Date:</strong> </p>
+            <p><strong>Attendees:</strong> </p>
+            <h2>Agenda</h2>
+            <ul><li></li></ul>
+            <h2>Discussion</h2>
+            <p></p>
+            <h2>Action items</h2>
+            <ul><li></li></ul>
+        `;
+    }
+
+    if (template === "project") {
+        title = "Project plan";
+        content = `
+            <h1>Project plan</h1>
+            <h2>Overview</h2>
+            <p>Describe your project here.</p>
+            <h2>Goals</h2>
+            <ul><li></li></ul>
+            <h2>Timeline</h2>
+            <p></p>
+            <h2>Tasks</h2>
+            <ul><li></li></ul>
+        `;
+    }
 
     const doc = {
         id: makeId(),
-        title: selected.title,
-        content: selected.content,
+        title,
+        content,
         created: Date.now(),
         modified: Date.now(),
         starred: false
     };
 
-    docs.unshift(doc);
-    saveData();
-    renderDocuments();
+    documents.unshift(doc);
+    saveDocuments();
     openDocument(doc.id);
 }
 
-/* =====================================
-   EDITOR
-   ===================================== */
-
 function openDocument(id) {
-    const doc = docs.find(item => item.id === id);
+    const doc = documents.find(item => item.id === id);
     if (!doc) return;
 
     currentDocumentId = id;
 
-    document.getElementById("editorScreen").hidden = false;
-    document.getElementById("documentTitle").value = doc.title;
-    document.getElementById("editorContent").innerHTML = doc.content;
+    $("dashboard").classList.add("hidden");
+    $("editorScreen").classList.remove("hidden");
 
-    updateEditorStar();
-    setSaveStatus(t("saved"));
+    $("documentTitle").value = doc.title;
+    $("editorContent").innerHTML = doc.content || "";
+    $("editorStarButton").textContent = doc.starred ? "★" : "☆";
 
-    document.body.style.overflow = "hidden";
+    $("fontFamily").value = "Arial";
+    $("fontSize").value = "3";
+
+    setSaveStatus("Saved");
 }
 
 function closeEditor() {
     saveCurrentDocument();
-
-    document.getElementById("editorScreen").hidden = true;
-    document.body.style.overflow = "";
-
     currentDocumentId = null;
+
+    $("editorScreen").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+
     renderDocuments();
 }
 
 function saveCurrentDocument() {
     if (!currentDocumentId) return;
 
-    const doc = docs.find(item => item.id === currentDocumentId);
+    const doc = documents.find(item => item.id === currentDocumentId);
     if (!doc) return;
 
-    doc.title =
-        document.getElementById("documentTitle").value.trim() ||
-        "Untitled document";
-
-    doc.content = document.getElementById("editorContent").innerHTML;
+    doc.title = $("documentTitle").value.trim() || "Untitled document";
+    doc.content = $("editorContent").innerHTML;
     doc.modified = Date.now();
 
-    saveData();
-    setSaveStatus(t("saved"));
+    saveDocuments();
+    setSaveStatus("Saved");
 }
 
-let saveTimeout;
-
 function scheduleSave() {
-    setSaveStatus(t("saving"));
-    clearTimeout(saveTimeout);
+    setSaveStatus("Saving...");
+    clearTimeout(saveTimer);
 
-    saveTimeout = setTimeout(() => {
+    saveTimer = setTimeout(() => {
         saveCurrentDocument();
-    }, 400);
+    }, 500);
 }
 
 function updateEditorStar() {
-    const doc = docs.find(item => item.id === currentDocumentId);
-    const button = document.getElementById("editorStarButton");
+    const doc = documents.find(item => item.id === currentDocumentId);
+    if (!doc) return;
 
-    if (!doc || !button) return;
+    doc.starred = !doc.starred;
+    $("editorStarButton").textContent = doc.starred ? "★" : "☆";
 
-    button.textContent = doc.starred ? "★" : "☆";
-    button.style.color = doc.starred ? "#e3a52c" : "";
+    saveDocuments();
+    renderDocuments();
+}
+
+function getVisibleDocuments() {
+    const page = document.querySelector(".nav-link.active")?.dataset.page || "home";
+
+    if (page === "trash") return trash;
+    if (page === "starred") return documents.filter(doc => doc.starred);
+
+    return documents;
+}
+
+/* =====================================
+   TRASH BULK SELECTION
+===================================== */
+
+function renderTrashControls() {
+    let controls = $("trashBulkActions");
+
+    if (!controls) {
+        controls = document.createElement("div");
+        controls.id = "trashBulkActions";
+        controls.className = "trash-bulk-actions";
+
+        $("documentGrid").parentNode.insertBefore(
+            controls,
+            $("documentGrid")
+        );
+    }
+
+    const page = document.querySelector(".nav-link.active")?.dataset.page;
+
+    if (page !== "trash" || trash.length === 0) {
+        controls.style.display = "none";
+        return;
+    }
+
+    controls.style.display = "flex";
+
+    const allSelected = trash.length > 0 &&
+        trash.every(doc => selectedTrashIds.has(doc.id));
+
+    controls.innerHTML = `
+        <button class="trash-select-all" type="button">
+            ${allSelected ? "Deselect All" : "Select All"}
+        </button>
+
+        <button class="trash-delete-selected" type="button"
+            ${selectedTrashIds.size === 0 ? "disabled" : ""}>
+            Delete Selected
+        </button>
+
+        <span class="trash-selection-count">
+            ${selectedTrashIds.size} of ${trash.length} selected
+        </span>
+    `;
+
+    controls.querySelector(".trash-select-all").addEventListener("click", () => {
+        if (allSelected) {
+            selectedTrashIds.clear();
+        } else {
+            trash.forEach(doc => selectedTrashIds.add(doc.id));
+        }
+
+        renderDocuments();
+    });
+
+    controls.querySelector(".trash-delete-selected").addEventListener("click", deleteSelectedTrash);
+}
+
+function deleteSelectedTrash() {
+    if (selectedTrashIds.size === 0) return;
+
+    const count = selectedTrashIds.size;
+
+    const confirmed = confirm(
+        `Are you sure you want to permanently delete ${count} selected document(s)? This cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    trash = trash.filter(doc => !selectedTrashIds.has(doc.id));
+
+    selectedTrashIds.clear();
+
+    saveDocuments();
+    renderDocuments();
 }
 
 /* =====================================
    DOCUMENT RENDERING
-   ===================================== */
+===================================== */
 
-function getVisibleDocuments() {
-    let list = [...docs];
+function renderDocuments() {
+    const grid = $("documentGrid");
+    const empty = $("emptyState");
+    const page = document.querySelector(".nav-link.active")?.dataset.page || "home";
 
-    if (currentPage === "starred") {
-        list = list.filter(doc => doc.starred);
-    }
+    let list = [...getVisibleDocuments()];
 
-    if (searchTerm) {
+    const search = $("searchInput").value.toLowerCase();
+
+    if (search) {
         list = list.filter(doc =>
-            doc.title.toLowerCase().includes(searchTerm) ||
-            doc.content.toLowerCase().includes(searchTerm)
+            String(doc.title || "").toLowerCase().includes(search) ||
+            String(doc.content || "").replace(/<[^>]*>/g, " ").toLowerCase().includes(search)
         );
     }
 
-    const sort = document.getElementById("sortSelect")?.value || "modified";
+    const sort = $("sortSelect").value;
 
-    if (sort === "name") {
+    if (sort === "title") {
         list.sort((a, b) => a.title.localeCompare(b.title));
     } else if (sort === "created") {
         list.sort((a, b) => b.created - a.created);
@@ -413,148 +295,169 @@ function getVisibleDocuments() {
         list.sort((a, b) => b.modified - a.modified);
     }
 
-    return list;
-}
-
-function renderDocuments() {
-    const grid = document.getElementById("documentGrid");
-    const empty = document.getElementById("emptyState");
-    const heading = document.getElementById("documentsHeading");
-    const description = document.getElementById("documentsDescription");
-    const templates = document.getElementById("templatesSection");
-
-    if (!grid || !empty) return;
-
-    let list = [];
-
-    if (currentPage === "trash") {
-        list = [...trash].filter(doc =>
-            !searchTerm ||
-            doc.title.toLowerCase().includes(searchTerm)
+    if (page === "trash") {
+        selectedTrashIds = new Set(
+            [...selectedTrashIds].filter(id =>
+                trash.some(doc => doc.id === id)
+            )
         );
-    } else {
-        list = getVisibleDocuments();
     }
 
-    if (heading) {
-        heading.textContent = currentPage === "trash"
-            ? "Trash"
-            : currentPage === "starred"
-                ? "Starred documents"
-                : currentPage === "documents"
-                    ? "My documents"
-                    : "Recent documents";
-    }
-
-    if (description) {
-        description.textContent = currentPage === "trash"
-            ? "Deleted documents."
-            : "Pick up where you left off.";
-    }
-
-    if (templates) {
-        templates.hidden = currentPage !== "home";
-    }
+    renderTrashControls();
 
     grid.innerHTML = "";
 
     list.forEach(doc => {
-        const card = document.createElement("div");
+        const card = document.createElement("article");
         card.className = "document-card";
 
         const preview = document.createElement("div");
         preview.className = "document-preview";
+        preview.textContent = String(doc.content || "")
+            .replace(/<[^>]*>/g, " ")
+            .slice(0, 250);
 
-        const previewContent = document.createElement("div");
-        previewContent.className = "document-preview-content";
+        const main = document.createElement("div");
+        main.className = "document-card-main";
 
-        // Render a safe text-only preview.
-        const plainText = document.createElement("div");
-        plainText.innerHTML = doc.content;
-        previewContent.textContent =
-            (plainText.textContent || "").slice(0, 250);
-
-        preview.appendChild(previewContent);
-
-        const info = document.createElement("div");
-        info.className = "document-info";
-
-        const title = document.createElement("strong");
-        title.textContent = doc.title;
+        const title = document.createElement("h3");
+        title.textContent = doc.title || "Untitled document";
 
         const date = document.createElement("p");
-        date.textContent = `Modified ${formatDate(doc.modified)}`;
+        date.textContent = "Modified " + formatDate(doc.modified);
 
-        info.append(title, date);
+        main.append(preview, title, date);
 
-        const actions = document.createElement("div");
-        actions.className = "document-actions";
-
-        if (currentPage === "trash") {
-            actions.innerHTML = `
-                <button data-action="restore">Restore</button>
-                <button data-action="permanent">Delete forever</button>
-            `;
-        } else {
-            actions.innerHTML = `
-                <button data-action="star">${doc.starred ? "★ Starred" : "☆ Star"}</button>
-                <button data-action="delete">Move to trash</button>
-            `;
+        if (page !== "trash") {
+            main.addEventListener("click", () => openDocument(doc.id));
         }
 
-        preview.addEventListener("click", () => {
-            if (currentPage !== "trash") openDocument(doc.id);
-        });
+        const actions = document.createElement("div");
+        actions.className = "document-card-actions";
 
-        title.addEventListener("click", () => {
-            if (currentPage !== "trash") openDocument(doc.id);
-        });
+        if (page === "trash") {
+            actions.innerHTML = `
+                <label class="trash-select-label">
+                    <input
+                        type="checkbox"
+                        class="trash-document-checkbox"
+                        ${selectedTrashIds.has(doc.id) ? "checked" : ""}
+                    >
+                    Select
+                </label>
 
-        actions.addEventListener("click", event => {
-            const button = event.target.closest("button");
-            if (!button) return;
+                <button data-action="restore" type="button">Restore</button>
+                <button data-action="delete" type="button">Delete forever</button>
+            `;
 
-            const action = button.dataset.action;
+            const checkbox = actions.querySelector(".trash-document-checkbox");
 
-            if (action === "star") toggleStar(doc.id);
-            if (action === "delete") moveToTrash(doc.id);
-            if (action === "restore") restoreDocument(doc.id);
-            if (action === "permanent") permanentlyDelete(doc.id);
-        });
+            checkbox.addEventListener("change", () => {
+                if (checkbox.checked) {
+                    selectedTrashIds.add(doc.id);
+                } else {
+                    selectedTrashIds.delete(doc.id);
+                }
 
-        card.append(preview, info, actions);
+                renderDocuments();
+            });
+
+            actions.querySelector('[data-action="restore"]').addEventListener("click", () => {
+                restoreDocument(doc.id);
+            });
+
+            actions.querySelector('[data-action="delete"]').addEventListener("click", () => {
+                permanentlyDelete(doc.id);
+            });
+
+        } else {
+            actions.innerHTML = `
+                <button data-action="star" type="button">
+                    ${doc.starred ? "★ Starred" : "☆ Star"}
+                </button>
+
+                <button data-action="trash" type="button">
+                    Move to trash
+                </button>
+            `;
+
+            actions.querySelector('[data-action="star"]').addEventListener("click", () => {
+                toggleStar(doc.id);
+            });
+
+            actions.querySelector('[data-action="trash"]').addEventListener("click", () => {
+                moveToTrash(doc.id);
+            });
+        }
+
+        card.append(main, actions);
         grid.appendChild(card);
     });
 
-    empty.hidden = list.length !== 0;
+    empty.classList.toggle("visible", list.length === 0);
+    grid.style.display = list.length === 0 ? "none" : "grid";
+
+    $("templatesSection").style.display = page === "home" ? "block" : "none";
+
+    const titles = {
+        home: ["Welcome to OpenDocs", "Create, organise and manage your documents.", "Recent documents"],
+        documents: ["My documents", "All your documents in one place.", "All documents"],
+        starred: ["Starred documents", "Your favourite documents.", "Starred"],
+        trash: ["Trash", "Restore or permanently delete documents.", "Deleted documents"]
+    };
+
+    const current = titles[page] || titles.home;
+
+    $("pageTitle").textContent = current[0];
+    $("pageSubtitle").textContent = current[1];
+    $("documentsHeading").textContent = current[2];
+
+    $("documentsDescription").textContent =
+        page === "trash"
+            ? "Documents in your trash."
+            : "Your latest work will appear here.";
+
+    if (page === "trash" && list.length === 0 && trash.length > 0) {
+        $("emptyState").querySelector("h3").textContent = "No matching documents";
+        $("emptyState").querySelector("p").textContent = "Try changing your search.";
+    } else if (page === "trash" && trash.length === 0) {
+        $("emptyState").querySelector("h3").textContent = "Trash is empty";
+        $("emptyState").querySelector("p").textContent = "Documents you delete will appear here.";
+    } else {
+        $("emptyState").querySelector("h3").textContent = "No documents yet";
+        $("emptyState").querySelector("p").textContent = "Create your first document to get started.";
+    }
 }
 
 /* =====================================
    DOCUMENT ACTIONS
-   ===================================== */
+===================================== */
 
 function toggleStar(id) {
-    const doc = docs.find(item => item.id === id);
+    const doc = documents.find(item => item.id === id);
     if (!doc) return;
 
     doc.starred = !doc.starred;
-    saveData();
-    updateEditorStar();
+
+    saveDocuments();
     renderDocuments();
 }
 
 function moveToTrash(id) {
-    const index = docs.findIndex(item => item.id === id);
+    const index = documents.findIndex(item => item.id === id);
     if (index === -1) return;
 
-    const [doc] = docs.splice(index, 1);
-    doc.deletedAt = Date.now();
+    const [doc] = documents.splice(index, 1);
+
+    doc.deleted = Date.now();
     trash.unshift(doc);
 
-    saveData();
+    saveDocuments();
 
     if (currentDocumentId === id) {
-        closeEditor();
+        currentDocumentId = null;
+        $("editorScreen").classList.add("hidden");
+        $("dashboard").classList.remove("hidden");
     }
 
     renderDocuments();
@@ -565,244 +468,206 @@ function restoreDocument(id) {
     if (index === -1) return;
 
     const [doc] = trash.splice(index, 1);
-    delete doc.deletedAt;
 
-    docs.unshift(doc);
-    saveData();
+    selectedTrashIds.delete(id);
+
+    delete doc.deleted;
+
+    documents.unshift(doc);
+
+    saveDocuments();
     renderDocuments();
 }
 
 function permanentlyDelete(id) {
-    if (!confirm("Permanently delete this document? This cannot be undone.")) {
-        return;
-    }
+    if (!confirm("Permanently delete this document? This cannot be undone.")) return;
 
     trash = trash.filter(doc => doc.id !== id);
-    saveData();
+    selectedTrashIds.delete(id);
+
+    saveDocuments();
     renderDocuments();
 }
 
 /* =====================================
    NAVIGATION
-   ===================================== */
+===================================== */
 
 function changePage(page) {
-    currentPage = page;
-
-    document.querySelectorAll(".nav-link").forEach(button => {
-        button.classList.toggle("active", button.dataset.page === page);
+    document.querySelectorAll(".nav-link").forEach(link => {
+        link.classList.toggle("active", link.dataset.page === page);
     });
 
-    const titles = {
-        home: t("welcome"),
-        documents: t("documents"),
-        starred: t("starred"),
-        trash: t("trash")
-    };
-
-    const subtitles = {
-        home: t("subtitle"),
-        documents: "All your saved documents.",
-        starred: "Your favourite documents.",
-        trash: "Manage your deleted documents."
-    };
-
-    document.getElementById("pageTitle").textContent = titles[page];
-    document.getElementById("pageSubtitle").textContent = subtitles[page];
-
     renderDocuments();
 }
 
 /* =====================================
-   SEARCH
-   ===================================== */
-
-function searchDocuments(value) {
-    searchTerm = value.trim().toLowerCase();
-    renderDocuments();
-}
-
-/* =====================================
-   SETTINGS
-   ===================================== */
+   THEME
+===================================== */
 
 function setTheme(theme) {
-    settings.theme = theme === "dark" ? "dark" : "light";
+    settings.theme = theme;
 
-    document.body.classList.toggle(
-        "dark",
-        settings.theme === "dark"
-    );
+    document.body.classList.toggle("light", theme === "light");
 
     document.querySelectorAll(".theme-option").forEach(button => {
-        button.classList.toggle(
-            "active",
-            button.dataset.theme === settings.theme
-        );
+        button.classList.toggle("active", button.dataset.theme === theme);
     });
 
     saveSettings();
-}
-
-function setLanguage(language) {
-    if (!translations[language]) language = "en";
-
-    settings.language = language;
-    saveSettings();
-
-    applyTranslations();
-    changePage(currentPage);
-}
-
-function applyTranslations() {
-    const languageSelect = document.getElementById("languageSelect");
-    if (languageSelect) languageSelect.value = settings.language;
-
-    const search = document.getElementById("searchInput");
-    if (search) search.placeholder = t("search");
-
-    const newButton = document.getElementById("newDocumentButton");
-    if (newButton) newButton.innerHTML = `<span>＋</span> ${t("create")}`;
-
-    const mainButton = document.getElementById("mainNewButton");
-    if (mainButton) mainButton.textContent = `＋ ${t("create")}`;
-
-    const emptyButton = document.getElementById("emptyNewButton");
-    if (emptyButton) emptyButton.textContent = t("create");
-
-    const templateHeading = document.querySelector("#templatesSection h2");
-    if (templateHeading) templateHeading.textContent = t("templates");
-
-    const templateDescription = document.querySelector("#templatesSection .section-heading p");
-    if (templateDescription) templateDescription.textContent = t("templateDescription");
-
-    const templateCards = document.querySelectorAll(".template-card");
-
-    const templateNames = [
-        [t("blank"), t("blankDescription")],
-        [t("meeting"), t("meetingDescription")],
-        [t("project"), t("projectDescription")]
-    ];
-
-    templateCards.forEach((card, index) => {
-        const strong = card.querySelector("strong");
-        const span = card.querySelector("span");
-
-        if (strong) strong.textContent = templateNames[index][0];
-        if (span) span.textContent = templateNames[index][1];
-    });
-
-    const settingsTitle = document.querySelector(".settings-header h2");
-    if (settingsTitle) settingsTitle.textContent = t("settings");
-
-    const settingsSections = document.querySelectorAll(".settings-section");
-
-    const labels = [
-        [t("appearance"), t("appearanceDescription")],
-        [t("language"), t("languageDescription")],
-        [t("backups"), t("backupDescription")]
-    ];
-
-    settingsSections.forEach((section, index) => {
-        if (!labels[index]) return;
-
-        const heading = section.querySelector("h3");
-        const paragraph = section.querySelector("p");
-
-        if (heading) heading.textContent = labels[index][0];
-        if (paragraph) paragraph.textContent = labels[index][1];
-    });
-
-    const exportButton = document.getElementById("exportButton");
-    const importButton = document.getElementById("importButton");
-
-    if (exportButton) exportButton.textContent = `↓ ${t("export")}`;
-    if (importButton) importButton.textContent = `↑ ${t("import")}`;
-
-    renderDocuments();
 }
 
 /* =====================================
-   BACKUP EXPORT
-   ===================================== */
+   LANGUAGE
+===================================== */
+
+function setLanguage(language) {
+    settings.language = language;
+    saveSettings();
+    applyTranslations();
+}
+
+const translations = {
+    en: {
+        new: "＋ New document",
+        home: "Home",
+        documents: "My documents",
+        starred: "Starred",
+        trash: "Trash",
+        templates: "Start a new document",
+        blank: "Blank document",
+        meeting: "Meeting notes",
+        project: "Project plan"
+    },
+    es: {
+        new: "＋ Nuevo documento",
+        home: "Inicio",
+        documents: "Mis documentos",
+        starred: "Favoritos",
+        trash: "Papelera",
+        templates: "Crear un documento",
+        blank: "Documento en blanco",
+        meeting: "Notas de reunión",
+        project: "Plan del proyecto"
+    },
+    fr: {
+        new: "＋ Nouveau document",
+        home: "Accueil",
+        documents: "Mes documents",
+        starred: "Favoris",
+        trash: "Corbeille",
+        templates: "Créer un document",
+        blank: "Document vierge",
+        meeting: "Notes de réunion",
+        project: "Plan de projet"
+    },
+    de: {
+        new: "＋ Neues Dokument",
+        home: "Startseite",
+        documents: "Meine Dokumente",
+        starred: "Favoriten",
+        trash: "Papierkorb",
+        templates: "Neues Dokument erstellen",
+        blank: "Leeres Dokument",
+        meeting: "Besprechungsnotizen",
+        project: "Projektplan"
+    },
+    pt: {
+        new: "＋ Novo documento",
+        home: "Início",
+        documents: "Meus documentos",
+        starred: "Favoritos",
+        trash: "Lixeira",
+        templates: "Criar um documento",
+        blank: "Documento em branco",
+        meeting: "Notas de reunião",
+        project: "Plano do projeto"
+    }
+};
+
+function applyTranslations() {
+    const words = translations[settings.language] || translations.en;
+
+    $("newDocumentButton").textContent = words.new;
+    $("mainNewButton").textContent = words.new;
+
+    document.querySelectorAll(".nav-link").forEach(link => {
+        const label = link.querySelector("span");
+
+        if (label) {
+            label.textContent = words[link.dataset.page] || label.textContent;
+        }
+    });
+
+    $("templatesSection").querySelector("h2").textContent = words.templates;
+
+    document.querySelector('[data-template="blank"] strong').textContent = words.blank;
+    document.querySelector('[data-template="meeting"] strong').textContent = words.meeting;
+    document.querySelector('[data-template="project"] strong').textContent = words.project;
+}
+
+/* =====================================
+   BACKUP AND RESTORE
+===================================== */
 
 function exportBackup() {
+    saveCurrentDocument();
+
     const backup = {
-        application: "OpenDocs",
         version: 1,
-        exportedAt: new Date().toISOString(),
-        documents: docs,
-        trash: trash
+        documents,
+        trash,
+        settings
     };
 
-    const blob = new Blob(
-        [JSON.stringify(backup, null, 2)],
-        { type: "application/json" }
-    );
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: "application/json"
+    });
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = `OpenDocs-Backup-${new Date().toISOString().slice(0, 10)}.json`;
-
-    document.body.appendChild(link);
+    link.download = "opendocs-backup.json";
     link.click();
-    link.remove();
 
     URL.revokeObjectURL(url);
 }
 
-/* =====================================
-   BACKUP IMPORT
-   ===================================== */
-
-function importBackup(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+function importBackup(file) {
     const reader = new FileReader();
 
     reader.onload = () => {
         try {
             const backup = JSON.parse(reader.result);
 
-            if (
-                backup.application !== "OpenDocs" ||
-                backup.version !== 1 ||
-                !Array.isArray(backup.documents) ||
-                !Array.isArray(backup.trash)
-            ) {
-                throw new Error("Invalid backup file.");
+            if (!Array.isArray(backup.documents) || !Array.isArray(backup.trash)) {
+                throw new Error("Invalid backup");
             }
 
-            const valid = [...backup.documents, ...backup.trash].every(doc =>
-                doc &&
-                (typeof doc.id === "string" || typeof doc.id === "number") &&
-                typeof doc.title === "string" &&
-                typeof doc.content === "string" &&
-                typeof doc.modified === "number"
-            );
-
-            if (!valid) {
-                throw new Error("The backup contains invalid documents.");
-            }
-
-            if (!confirm("Importing this backup will replace your current documents. Continue?")) {
-                return;
-            }
-
-            docs = backup.documents;
+            documents = backup.documents;
             trash = backup.trash;
 
-            saveData();
-            renderDocuments();
+            selectedTrashIds.clear();
 
-            alert("Your backup has been imported successfully.");
-        } catch (error) {
-            alert("Could not import backup: " + error.message);
-        } finally {
-            event.target.value = "";
+            if (backup.settings && typeof backup.settings === "object") {
+                settings = { ...settings, ...backup.settings };
+            }
+
+            saveDocuments();
+            saveSettings();
+
+            setTheme(settings.theme);
+
+            $("languageSelect").value = settings.language;
+
+            renderDocuments();
+            applyTranslations();
+
+            alert("Your backup has been restored.");
+
+        } catch {
+            alert("This backup file is invalid.");
         }
     };
 
@@ -810,137 +675,141 @@ function importBackup(event) {
 }
 
 /* =====================================
-   SETTINGS MODAL
-   ===================================== */
+   SETTINGS
+===================================== */
 
 function openSettings() {
-    document.getElementById("settingsOverlay").hidden = false;
+    $("settingsOverlay").classList.remove("hidden");
+    $("languageSelect").value = settings.language;
 }
 
 function closeSettings() {
-    document.getElementById("settingsOverlay").hidden = true;
+    $("settingsOverlay").classList.add("hidden");
 }
 
 /* =====================================
-   EVENT LISTENERS
-   ===================================== */
+   EDITOR FORMATTING
+===================================== */
+
+function applyFont(font) {
+    $("editorContent").focus();
+
+    document.execCommand("styleWithCSS", false, true);
+    document.execCommand("fontName", false, font);
+
+    scheduleSave();
+}
+
+function applyFontSize(size) {
+    $("editorContent").focus();
+
+    document.execCommand("fontSize", false, size);
+
+    scheduleSave();
+}
+
+/* =====================================
+   INITIALISE APPLICATION
+===================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
+    // Initial theme and settings
+    setTheme(settings.theme);
+    $("languageSelect").value = settings.language;
+
     // Navigation
-    document.querySelectorAll(".nav-link").forEach(button => {
-        button.addEventListener("click", () => {
-            changePage(button.dataset.page);
+    document.querySelectorAll(".nav-link").forEach(link => {
+        link.addEventListener("click", () => {
+            changePage(link.dataset.page);
         });
     });
 
-    // New document buttons
-    document.getElementById("newDocumentButton")
-        .addEventListener("click", () => createDocument());
+    // Create documents
+    $("newDocumentButton").addEventListener("click", () => createDocument());
+    $("mainNewButton").addEventListener("click", () => createDocument());
+    $("emptyNewButton").addEventListener("click", () => createDocument());
 
-    document.getElementById("mainNewButton")
-        .addEventListener("click", () => createDocument());
-
-    document.getElementById("emptyNewButton")
-        .addEventListener("click", () => createDocument());
-
-    // Templates
-    document.querySelectorAll(".template-card").forEach(button => {
-        button.addEventListener("click", () => {
-            createDocument(button.dataset.template);
+    document.querySelectorAll(".template-card").forEach(card => {
+        card.addEventListener("click", () => {
+            createDocument(card.dataset.template);
         });
     });
 
-    // Search
-    document.getElementById("searchInput")
-        .addEventListener("input", event => {
-            searchDocuments(event.target.value);
-        });
-
-    // Sorting
-    document.getElementById("sortSelect")
-        .addEventListener("change", renderDocuments);
+    // Search and sorting
+    $("searchInput").addEventListener("input", renderDocuments);
+    $("sortSelect").addEventListener("change", renderDocuments);
 
     // Editor
-    document.getElementById("backButton")
-        .addEventListener("click", closeEditor);
+    $("backButton").addEventListener("click", closeEditor);
+    $("documentTitle").addEventListener("input", scheduleSave);
+    $("editorContent").addEventListener("input", scheduleSave);
+    $("editorStarButton").addEventListener("click", updateEditorStar);
 
-    document.getElementById("documentTitle")
-        .addEventListener("input", scheduleSave);
-
-    document.getElementById("editorContent")
-        .addEventListener("input", scheduleSave);
-
-    // Formatting toolbar
-    document.querySelectorAll(".editor-toolbar button").forEach(button => {
+    document.querySelectorAll("[data-command]").forEach(button => {
         button.addEventListener("click", () => {
-            const command = button.dataset.command;
-            const value = button.dataset.value || null;
+            $("editorContent").focus();
 
-            document.getElementById("editorContent").focus();
-
-            if (command === "formatBlock") {
-                document.execCommand(command, false, value);
-            } else {
-                document.execCommand(command, false, null);
-            }
+            document.execCommand(
+                button.dataset.command,
+                false,
+                button.dataset.value || null
+            );
 
             scheduleSave();
         });
     });
 
-    // Star in editor
-    document.getElementById("editorStarButton")
-        .addEventListener("click", () => {
-            if (currentDocumentId) {
-                toggleStar(currentDocumentId);
-            }
-        });
+    $("fontFamily").addEventListener("change", event => {
+        applyFont(event.target.value);
+    });
+
+    $("fontSize").addEventListener("change", event => {
+        applyFontSize(event.target.value);
+    });
 
     // Settings
-    document.getElementById("settingsButton")
-        .addEventListener("click", openSettings);
+    $("settingsButton").addEventListener("click", openSettings);
+    $("closeSettings").addEventListener("click", closeSettings);
 
-    document.getElementById("closeSettings")
-        .addEventListener("click", closeSettings);
+    $("settingsOverlay").addEventListener("click", event => {
+        if (event.target === $("settingsOverlay")) {
+            closeSettings();
+        }
+    });
 
-    document.getElementById("settingsOverlay")
-        .addEventListener("click", event => {
-            if (event.target.id === "settingsOverlay") {
-                closeSettings();
-            }
-        });
-
-    // Theme
     document.querySelectorAll(".theme-option").forEach(button => {
         button.addEventListener("click", () => {
             setTheme(button.dataset.theme);
         });
     });
 
-    // Language
-    document.getElementById("languageSelect")
-        .addEventListener("change", event => {
-            setLanguage(event.target.value);
-        });
+    $("languageSelect").addEventListener("change", event => {
+        setLanguage(event.target.value);
+    });
 
-    // Backups
-    document.getElementById("exportButton")
-        .addEventListener("click", exportBackup);
+    // Backup
+    $("exportButton").addEventListener("click", exportBackup);
 
-    document.getElementById("importButton")
-        .addEventListener("click", () => {
-            document.getElementById("backupFile").click();
-        });
+    $("importButton").addEventListener("click", () => {
+        $("backupFile").click();
+    });
 
-    document.getElementById("backupFile")
-        .addEventListener("change", importBackup);
+    $("backupFile").addEventListener("change", event => {
+        const file = event.target.files[0];
+
+        if (file) {
+            importBackup(file);
+        }
+
+        event.target.value = "";
+    });
 
     // Keyboard shortcuts
     document.addEventListener("keydown", event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
             event.preventDefault();
-            document.getElementById("searchInput").focus();
+            $("searchInput").focus();
         }
 
         if (event.key === "Escape") {
@@ -948,10 +817,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Apply saved preferences
-    setTheme(settings.theme);
+    // Load app
     applyTranslations();
-
-    // Initial page
     changePage("home");
 });
